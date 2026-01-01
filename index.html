@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>
+      Unemployment Rate Analytics | Dark Forest Interactive Dashboard
+    </title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg-color: #0b130e;
+        --card-bg: #132017b3;
+        --accent-color: #00ff41;
+        --secondary-accent: #2d5a27;
+        --text-primary: #e0e7e1;
+        --text-secondary: #8a9a8c;
+        --danger-color: #ff4b4b;
+        --spike-color: #ffbf00;
+        --glass-border: hsla(0, 0%, 100%, 0.1);
+      }
+
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+        font-family: "Inter", sans-serif;
+      }
+
+      body {
+        background-color: var(--bg-color);
+        background-image: radial-gradient(
+            circle at 10% 20%,
+            rgba(0, 255, 65, 0.05) 0%,
+            transparent 40%
+          ),
+          radial-gradient(
+            circle at 90% 80%,
+            rgba(45, 90, 39, 0.1) 0%,
+            transparent 40%
+          );
+        color: var(--text-primary);
+        min-height: 100vh;
+        padding: 2rem;
+        line-height: 1.6;
+        overflow-x: hidden;
+      }
+
+      .dashboard-container {
+        max-width: 1400px;
+        margin: 0 auto;
+      }
+
+      header {
+        margin-bottom: 3rem;
+        border-left: 4px solid var(--accent-color);
+        padding-left: 1.5rem;
+      }
+
+      header h1 {
+        font-size: 2.5rem;
+        font-weight: 700;
+        letter-spacing: -1px;
+        color: #fff;
+        text-shadow: 0 0 15px #00ff414d;
+      }
+
+      header p {
+        color: var(--text-secondary);
+        font-size: 1.1rem;
+      }
+
+      /* Stats Grid */
+      .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 1rem;
+        margin-bottom: 2rem;
+      }
+
+      .stat-card {
+        background: var(--card-bg);
+        backdrop-filter: blur(12px);
+        border: 1px solid var(--glass-border);
+        padding: 2rem;
+        border-radius: 16px;
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+        position: relative;
+        overflow: hidden;
+        flex: 1;
+        min-width: 300px;
+        max-width: 350px;
+      }
+
+      .stat-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 8px 32px #00ff411a;
+        border-color: rgba(0, 255, 65, 0.3);
+      }
+
+      .stat-label {
+        font-size: 0.8rem;
+        color: var(--text-secondary);
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        margin-bottom: 0.5rem;
+      }
+
+      .stat-value {
+        font-size: 3rem;
+        font-weight: 700;
+        color: var(--accent-color);
+        margin-bottom: 0.5rem;
+      }
+
+      .stat-subtext {
+        font-size: 0.75rem;
+        color: var(--text-secondary);
+      }
+
+      .stat-spike {
+        color: var(--spike-color);
+      }
+      .stat-danger {
+        color: var(--danger-color);
+      }
+
+      /* Main Section */
+      .main-section {
+        display: flex;
+        flex-direction: column;
+        gap: 2rem;
+      }
+
+      .chart-container {
+        background: var(--card-bg);
+        backdrop-filter: blur(12px);
+        border: 1px solid var(--glass-border);
+        padding: 2rem;
+        border-radius: 20px;
+        min-height: 500px;
+        width: 100%;
+      }
+
+      .insights-panel {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 1.5rem;
+      }
+
+      .insight-card {
+        background: rgba(255, 255, 255, 0.03);
+        border-left: 3px solid var(--secondary-accent);
+        padding: 1.25rem;
+        border-radius: 0 12px 12px 0;
+      }
+
+      .insight-card h3 {
+        font-size: 1.1rem;
+        margin-bottom: 0.5rem;
+        color: #fff;
+      }
+
+      .insight-card p {
+        font-size: 0.95rem;
+        color: var(--text-secondary);
+      }
+
+      .badge {
+        display: inline-block;
+        padding: 0.25rem 0.6rem;
+        border-radius: 4px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        margin-bottom: 0.5rem;
+      }
+
+      .badge-warning {
+        background: rgba(255, 191, 0, 0.15);
+        color: var(--spike-color);
+      }
+      .badge-success {
+        background: rgba(0, 255, 65, 0.1);
+        color: var(--accent-color);
+      }
+
+      @media (max-width: 1024px) {
+        .main-section {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      /* Filter Section Styles */
+      .filter-container {
+        display: flex;
+        gap: 2rem;
+        margin-top: 1.5rem;
+        flex-wrap: wrap;
+      }
+
+      .filter-group {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+      }
+
+      .filter-label {
+        font-size: 0.85rem;
+        color: var(--text-secondary);
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        font-weight: 600;
+      }
+
+      .filter-controls {
+        display: flex;
+        gap: 0.75rem;
+        align-items: center;
+      }
+
+      .filter-select {
+        background: var(--card-bg);
+        border: 1px solid var(--glass-border);
+        color: var(--text-primary);
+        padding: 0.6rem 1rem;
+        border-radius: 8px;
+        font-size: 0.95rem;
+        backdrop-filter: blur(12px);
+        outline: none;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        min-width: 120px;
+        -webkit-appearance: none;
+        -moz-appearance: none;
+        appearance: none;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%2300ff41' viewBox='0 0 16 16'%3E%3Cpath d='M7.247 11.14 2.451 5.658C1.885 5.013 2.345 4 3.204 4h9.592a1 1 0 0 1 .753 1.659l-4.796 5.48a1 1 0 0 1-1.506 0z'/%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-position: right 1rem center;
+        padding-right: 2.5rem;
+      }
+
+      /* Custom styling for dropdown options to match theme */
+      .filter-select option {
+        background-color: #0b130e; /* Fallback for var(--bg-color) */
+        color: var(--text-primary);
+        padding: 10px;
+      }
+
+      .filter-select:hover {
+        border-color: var(--accent-color);
+        box-shadow: 0 0 10px rgba(0, 255, 65, 0.1);
+      }
+
+      .filter-select:focus {
+        border-color: var(--accent-color);
+        box-shadow: 0 0 0 2px rgba(0, 255, 65, 0.2);
+      }
+
+      .reset-btn {
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid var(--glass-border);
+        color: var(--text-secondary);
+        padding: 0.6rem 1rem;
+        border-radius: 8px;
+        cursor: pointer;
+        transition: all 0.2s;
+        font-size: 0.9rem;
+        height: 100%;
+        align-self: flex-end;
+      }
+
+      .reset-btn:hover {
+        background: rgba(255, 255, 255, 0.1);
+        color: #fff;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="dashboard-container">
+      <header>
+        <h1>Unemployment Rate Analytics</h1>
+        <p>A Deep Dive Insight into Workforce Trends (1999 - 2020)</p>
+
+        <div class="filter-container">
+          <div class="filter-group">
+            <label class="filter-label">Filter by Decade</label>
+            <select id="decadeFilter" class="filter-select">
+              <option value="all">All Decades</option>
+              <!-- Populated by JS -->
+            </select>
+          </div>
+
+          <div class="filter-group">
+            <label class="filter-label">Year Range</label>
+            <div class="filter-controls">
+              <select id="startYear" class="filter-select">
+                <!-- Populated by JS -->
+              </select>
+              <span style="color: var(--text-secondary)">to</span>
+              <select id="endYear" class="filter-select">
+                <!-- Populated by JS -->
+              </select>
+            </div>
+          </div>
+
+          <button id="resetFilters" class="reset-btn">Reset View</button>
+        </div>
+      </header>
+
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-label" id="avg-label">Average Rate</div>
+          <div class="stat-value" id="avg-value">4.83%</div>
+          <div class="stat-subtext" id="avg-subtext">Overall mean across dataset</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Peak Unemployment</div>
+          <div class="stat-value stat-danger" id="peak-value">9.01%</div>
+          <div class="stat-subtext" id="peak-subtext">Recorded in Fiscal Year 2020</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label" id="growth-label">Period Growth</div>
+          <div class="stat-value stat-spike" id="growth-value">+143%</div>
+          <div class="stat-subtext" id="growth-subtext">Growth from 3.7% baseline</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Time Span</div>
+          <div class="stat-value" id="span-value">14 Yrs</div>
+          <div class="stat-subtext" id="span-subtext">
+            Selected period duration
+          </div>
+        </div>
+      </div>
+
+      <div class="main-section">
+        <div class="chart-container">
+          <canvas id="unemploymentChart"></canvas>
+        </div>
+
+        <div class="insights-panel">
+          <div class="insight-card">
+            <span class="badge badge-success">STABILITY FOCUS</span>
+            <h3>The Plateau Era</h3>
+            <p>
+              Between 1999 and 2013, unemployment remained remarkably stable,
+              hovering between 3.5% and 3.8%. This 14-year period shows
+              consistent workforce participation.
+            </p>
+          </div>
+          <div class="insight-card">
+            <span class="badge badge-warning">CRITICAL INFLECTION</span>
+            <h3>The 2014 Shift</h3>
+            <p>
+              2014 marked a departure from the historical average, jumping to
+              4.5%. This was the first major signal of the structural change
+              that followed.
+            </p>
+          </div>
+          <div
+            class="insight-card"
+            style="border-left-color: var(--danger-color)"
+          >
+            <span
+              class="badge"
+              style="
+                background: rgba(255, 75, 75, 0.15);
+                color: var(--danger-color);
+              "
+              >ACUTE GROWTH</span
+            >
+            <h3>Rapid Escalation (2016 onward)</h3>
+            <p>
+              The rate doubled between 2013 (3.7%) and 2016 (7.06%), eventually
+              peaking at 9.01% in 2020. This indicates intense economic pressure
+              during the latter half of the decade.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const ctx = document.getElementById("unemploymentChart").getContext("2d");
+
+
+
+      // Store original data
+      const originalData = {
+        labels: [
+          1999, 2000, 2001, 2002, 2003, 2004, 2005, 2006, 2007, 2008, 2009,
+          2010, 2011, 2012, 2013, 2014, 2015, 2016, 2017, 2018, 2019, 2020,
+        ],
+        data: [
+          3.79, 3.78, 3.78, 3.82, 3.82, 3.79, 3.74, 3.65, 3.57, 3.54, 3.72,
+          3.77, 3.77, 3.74, 3.7, 4.56, 4.31, 7.06, 8.39, 8.45, 8.53, 9.01,
+        ],
+      };
+
+      let myChart; // Chart instance
+
+      const config = {
+        type: "line",
+        data: {
+          labels: [...originalData.labels],
+          datasets: [
+            {
+              label: "Unemployment Rate (%)",
+              data: [...originalData.data],
+              borderColor: "#00FF41",
+              backgroundColor: (context) => {
+                const chart = context.chart;
+                const { ctx, chartArea } = chart;
+                if (!chartArea) return null;
+                const gradient = ctx.createLinearGradient(
+                  0,
+                  chartArea.bottom,
+                  0,
+                  chartArea.top
+                );
+                gradient.addColorStop(0, "rgba(0, 255, 65, 0)");
+                gradient.addColorStop(1, "rgba(0, 255, 65, 0.2)");
+                return gradient;
+              },
+              fill: true,
+              tension: 0.4,
+              pointRadius: 6,
+              pointHoverRadius: 10,
+              pointBackgroundColor: "#00FF41",
+              pointBorderColor: "#0B130E",
+              pointBorderWidth: 2,
+            },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: {
+            intersect: false,
+            mode: "index",
+          },
+          plugins: {
+            legend: {
+              display: false,
+            },
+            tooltip: {
+              backgroundColor: "rgba(20, 33, 24, 0.9)",
+              titleColor: "#00FF41",
+              bodyColor: "#fff",
+              borderColor: "#2D5A27",
+              borderWidth: 1,
+              padding: 12,
+              displayColors: false,
+              callbacks: {
+                label: function (context) {
+                  return `Rate: ${context.parsed.y}%`;
+                },
+              },
+            },
+          },
+          scales: {
+            y: {
+              beginAtZero: false,
+              min: 3,
+              grid: {
+                color: "rgba(45, 90, 39, 0.15)",
+              },
+              ticks: {
+                color: "#8A9A8C",
+                callback: (value) => value + "%",
+              },
+            },
+            x: {
+              grid: {
+                display: false,
+              },
+              ticks: {
+                color: "#8A9A8C",
+                maxRotation: 45,
+                minRotation: 45,
+              },
+            },
+          },
+        },
+      };
+
+      // Initialize Chart
+      function initChart() {
+        myChart = new Chart(ctx, config);
+        populateFilters();
+        setupEventListeners();
+      }
+
+      // Populate Filter Dropdowns
+      function populateFilters() {
+        const startSelect = document.getElementById("startYear");
+        const endSelect = document.getElementById("endYear");
+        const decadeSelect = document.getElementById("decadeFilter");
+
+        // Clear existing options
+        startSelect.innerHTML = "";
+        endSelect.innerHTML = "";
+        decadeSelect.innerHTML = '<option value="all">All Decades</option>';
+
+        // Populate Years
+        originalData.labels.forEach((year) => {
+          const opt1 = new Option(year, year);
+          const opt2 = new Option(year, year);
+          startSelect.add(opt1);
+          endSelect.add(opt2);
+        });
+
+        // Set defaults (Full range)
+        startSelect.value = originalData.labels[0];
+        endSelect.value = originalData.labels[originalData.labels.length - 1];
+
+        // Populate Decades
+        const decades = new Set();
+        originalData.labels.forEach((year) => {
+          const decade = Math.floor(year / 10) * 10;
+          decades.add(decade);
+        });
+
+        decades.forEach((decade) => {
+          const opt = new Option(`${decade}s`, decade);
+          decadeSelect.add(opt);
+        });
+      }
+
+      // Filter Logic
+      function updateChart(start, end) {
+        // Filter indices
+        const startIndex = originalData.labels.indexOf(parseInt(start));
+        const endIndex = originalData.labels.indexOf(parseInt(end));
+
+        if (startIndex > endIndex) {
+          alert("Start year cannot be after end year");
+          return;
+        }
+
+        // Slice data
+        const newLabels = originalData.labels.slice(startIndex, endIndex + 1);
+        const newData = originalData.data.slice(startIndex, endIndex + 1);
+
+        // Update Chart
+        myChart.data.labels = newLabels;
+        myChart.data.datasets[0].data = newData;
+        myChart.update();
+        
+        // Update Stats
+        updateStats(newLabels, newData);
+      }
+
+      function updateStats(labels, data) {
+        if (!data || data.length === 0) return;
+
+        // 1. Average Value
+        const sum = data.reduce((a, b) => a + b, 0);
+        const avg = (sum / data.length).toFixed(2);
+        document.getElementById("avg-value").textContent = avg + "%";
+        document.getElementById("avg-subtext").textContent = `Mean rate for ${labels[0]} - ${labels[labels.length - 1]}`;
+
+        // 2. Peak Value
+        const maxVal = Math.max(...data);
+        const maxIndex = data.indexOf(maxVal);
+        const maxYear = labels[maxIndex];
+        document.getElementById("peak-value").textContent = maxVal + "%";
+        document.getElementById("peak-subtext").textContent = `Recorded in Fiscal Year ${maxYear}`;
+
+        // 3. Growth/Change
+        const startVal = data[0];
+        const endVal = data[data.length - 1];
+        const change = ((endVal - startVal) / startVal) * 100;
+        
+        const growthValueEl = document.getElementById("growth-value");
+        const growthSubtextEl = document.getElementById("growth-subtext");
+        
+        const changeFormatted = (change > 0 ? "+" : "") + change.toFixed(1) + "%";
+        growthValueEl.textContent = changeFormatted;
+        
+        // Update color class
+        growthValueEl.className = "stat-value " + (change > 0 ? "stat-spike" : change < 0 ? "stat-danger" : ""); // Assuming Negative growth might be "danger" or just normal, sticking to existing classes
+        // Actually, let's use stat-success for drop? existing classes are spike(yellow) and danger(red).
+        // Let's keep logic simple: Increase = Spike (Yellow/Attention), Decrease = Green? 
+        // Existing classes: stat-spike (#ffbf00), stat-danger (#ff4b4b).
+        if (change > 0) {
+            growthValueEl.className = "stat-value stat-spike";
+        } else {
+            growthValueEl.className = "stat-value"; // Reset to default green/theme
+            growthValueEl.style.color = "#00ff41"; // Explicitly set to success green
+        }
+
+        growthSubtextEl.textContent = `Change from ${startVal}% in ${labels[0]}`;
+
+        // 4. Time Span
+        document.getElementById("span-value").textContent = labels.length + " Yrs";
+        document.getElementById("span-subtext").textContent = `${labels[0]} - ${labels[labels.length - 1]} period`;
+      }
+
+      function setupEventListeners() {
+        const startSelect = document.getElementById("startYear");
+        const endSelect = document.getElementById("endYear");
+        const decadeSelect = document.getElementById("decadeFilter");
+        const resetBtn = document.getElementById("resetFilters");
+
+        function handleYearChange() {
+          decadeSelect.value = "all"; // Reset decade if custom range selected
+          updateChart(startSelect.value, endSelect.value);
+        }
+
+        startSelect.addEventListener("change", handleYearChange);
+        endSelect.addEventListener("change", handleYearChange);
+
+        decadeSelect.addEventListener("change", (e) => {
+          const val = e.target.value;
+          if (val === "all") {
+            startSelect.value = originalData.labels[0];
+            endSelect.value =
+              originalData.labels[originalData.labels.length - 1];
+            updateChart(startSelect.value, endSelect.value);
+          } else {
+            const decadeStart = parseInt(val);
+            const decadeEnd = decadeStart + 9;
+
+            // Find closest available years in data
+            const availableYears = originalData.labels;
+            
+            // Logic to find effective start/end within dataset for this decade
+            let effectiveStart = availableYears.find(y => y >= decadeStart);
+            let effectiveEnd = [...availableYears].reverse().find(y => y <= decadeEnd);
+
+             if (effectiveStart && effectiveEnd) {
+                startSelect.value = effectiveStart;
+                endSelect.value = effectiveEnd;
+                updateChart(effectiveStart, effectiveEnd);
+             }
+          }
+        });
+
+        resetBtn.addEventListener("click", () => {
+          populateFilters(); // Resets values to default
+          const start = originalData.labels[0];
+          const end = originalData.labels[originalData.labels.length - 1];
+          updateChart(start, end);
+        });
+        
+        // Initial stats update
+        updateStats(originalData.labels, originalData.data);
+      }
+
+      initChart();
+    </script>
+  </body>
+</html>
